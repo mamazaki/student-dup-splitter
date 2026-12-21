@@ -441,8 +441,9 @@
   }
 
   function detectHeaderRow(worksheet) {
+    var defaultRow = (worksheet.rowCount || 0) >= 2 ? 2 : 1;
     var maxScan = Math.min(15, worksheet.rowCount || 1);
-    var bestRow = 1;
+    var bestRow = defaultRow;
     var bestScore = -1;
 
     for (var r = 1; r <= maxScan; r++) {
@@ -450,6 +451,8 @@
       var nonEmpty = 0;
       var keywordHits = 0;
       row.eachCell({ includeEmpty: false }, function (cell) {
+        // Skip merged slave cells so a merged title banner on row 1 is not counted as multiple headers
+        if (cell.isMerged && cell.master && cell.master.address !== cell.address) return;
         var text = cellValueToString(cell.value);
         if (!text) return;
         nonEmpty++;
@@ -460,7 +463,7 @@
           }
         }
       });
-      var score = keywordHits * 10 + nonEmpty;
+      var score = keywordHits * 10 + nonEmpty + (r === 2 ? 1 : 0);
       if (nonEmpty >= 2 && score > bestScore) {
         bestScore = score;
         bestRow = r;

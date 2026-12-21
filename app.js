@@ -10,7 +10,7 @@
     analysis: null,
     mode: 'area', // 'area' | 'affiliation'
     sheetIndex: 0,
-    headerRow: 1,
+    headerRow: 2,
     areaCol: 15,
     affiliationCol: 8,
     keepRefSheets: true,
@@ -144,7 +144,7 @@
       state.sheetIndex = inspection.defaultSheetIndex || 0;
 
       var sheet = inspection.sheets[state.sheetIndex];
-      state.headerRow = sheet.headerRow || 1;
+      state.headerRow = sheet.headerRow || 2;
       state.areaCol = sheet.suggestedAreaCol || 15;
       state.affiliationCol = sheet.suggestedAffiliationCol || 8;
 
@@ -513,7 +513,7 @@
   el.selectSheet.addEventListener('change', async function () {
     state.sheetIndex = Number(el.selectSheet.value) || 0;
     var activeSheet = state.inspection.sheets[state.sheetIndex];
-    state.headerRow = activeSheet.headerRow || 1;
+    state.headerRow = activeSheet.headerRow || 2;
     state.areaCol = activeSheet.suggestedAreaCol || 15;
     state.affiliationCol = activeSheet.suggestedAffiliationCol || 8;
     populateSheetControls();
