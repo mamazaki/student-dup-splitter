@@ -335,6 +335,96 @@
     return sheetXml.slice(0, earliestIdx) + fragment + sheetXml.slice(earliestIdx);
   }
 
+  var FALLBACK_XMLNS = {
+    x14: 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/main',
+    xm: 'http://schemas.microsoft.com/office/excel/2006/main',
+    xr: 'http://schemas.microsoft.com/office/spreadsheetml/2014/revision',
+    xr2: 'http://schemas.microsoft.com/office/spreadsheetml/2015/revision2',
+    xr3: 'http://schemas.microsoft.com/office/spreadsheetml/2016/revision3',
+    x14ac: 'http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac',
+    mc: 'http://schemas.openxmlformats.org/markup-compatibility/2006',
+  };
+
+  function extractXmlnsMap(xml, rootTagName) {
+    var map = Object.create(null);
+    if (!xml) return map;
+    var rootMatch = xml.match(new RegExp('<' + rootTagName + '\\b[^>]*>'));
+    if (!rootMatch) return map;
+    var rootTag = rootMatch[0];
+    var nsRegex = /\bxmlns:([a-zA-Z_][\w.-]*)="([^"]+)"/g;
+    var m;
+    while ((m = nsRegex.exec(rootTag)) !== null) {
+      map[m[1]] = m[2];
+    }
+    return map;
+  }
+
+  function collectUsedPrefixes(fragment) {
+    var prefixes = Object.create(null);
+    if (!fragment) return prefixes;
+
+    // Element tag prefixes: <prefix:tag
+    var elemRegex = /<\/?([a-zA-Z_][\w.-]*):[a-zA-Z_][\w.-]*/g;
+    var em;
+    while ((em = elemRegex.exec(fragment)) !== null) {
+      var ep = em[1];
+      if (ep !== 'xmlns' && ep !== 'xml') {
+        prefixes[ep] = true;
+      }
+    }
+
+    // Attribute prefixes: prefix:attr=
+    var attrRegex = /\s([a-zA-Z_][\w.-]*):[a-zA-Z_][\w.-]*=/g;
+    var am;
+    while ((am = attrRegex.exec(fragment)) !== null) {
+      var ap = am[1];
+      if (ap !== 'xmlns' && ap !== 'xml') {
+        prefixes[ap] = true;
+      }
+    }
+
+    return prefixes;
+  }
+
+  /**
+   * Ensure every namespace prefix referenced in `fragments` is declared on the
+   * output XML root tag (copying exact URIs from the original XML root tag).
+   */
+  function ensureNamespacesFromOriginal(targetXml, origXml, rootTagName, fragments) {
+    var rootTagMatch = targetXml.match(new RegExp('<' + rootTagName + '\\b[^>]*>'));
+    if (!rootTagMatch) return targetXml;
+
+    var rootTag = rootTagMatch[0];
+    var existingMap = extractXmlnsMap(targetXml, rootTagName);
+    var origMap = extractXmlnsMap(origXml, rootTagName);
+    var combinedFragments = fragments.filter(Boolean).join('\n');
+    var used = collectUsedPrefixes(combinedFragments);
+
+    // Track prefixes already declared locally inside the injected fragments
+    var localNsRegex = /\bxmlns:([a-zA-Z_][\w.-]*)="[^"]+"/g;
+    var localDeclared = Object.create(null);
+    var lm;
+    while ((lm = localNsRegex.exec(combinedFragments)) !== null) {
+      localDeclared[lm[1]] = true;
+    }
+
+    var additions = [];
+    Object.keys(used).forEach(function (prefix) {
+      if (existingMap[prefix] || localDeclared[prefix]) return;
+      var uri = origMap[prefix] || FALLBACK_XMLNS[prefix];
+      if (uri) {
+        additions.push('xmlns:' + prefix + '="' + uri + '"');
+      }
+    });
+
+    if (additions.length === 0) return targetXml;
+
+    var newRootTag = rootTag.replace(/(\s*\/?>)$/, ' ' + additions.join(' ') + '$1');
+    return targetXml.replace(rootTag, function () {
+      return newRootTag;
+    });
+  }
+
   /**
    * Patch generated XLSX zip buffer with lossless definedNames and dataValidations.
    */
@@ -359,12 +449,16 @@
         // Keep original definedNames verbatim so StatusList / Thai references stay intact
         outWbXml = outWbXml.replace(
           /<definedNames\b[^>]*>[\s\S]*?<\/definedNames>/,
-          originalMeta.definedNamesXml
+          function () {
+            return originalMeta.definedNamesXml;
+          }
         );
       } else {
         outWbXml = outWbXml.replace(
           /(<calcPr\b|<fileRecoveryPr\b|<extLst\b|<\/workbook>)/,
-          originalMeta.definedNamesXml + '$1'
+          function (match) {
+            return originalMeta.definedNamesXml + match;
+          }
         );
       }
       outZip.file('xl/workbook.xml', outWbXml);
@@ -376,11 +470,18 @@
     });
     if (targetSheetMeta && targetSheetMeta.path && outZip.file(targetSheetMeta.path)) {
       var wsXml = await outZip.file(targetSheetMeta.path).async('string');
+      var injectedFragments = [];
 
       if (hasStdDv) {
         var patchedStd = patchStandardDataValidationsXml(dvInfo.standardXml, firstDataRow, newLastRow);
+        injectedFragments.push(patchedStd);
         if (/<dataValidations\b[^>]*>[\s\S]*?<\/dataValidations>/.test(wsXml)) {
-          wsXml = wsXml.replace(/<dataValidations\b[^>]*>[\s\S]*?<\/dataValidations>/, patchedStd);
+          wsXml = wsXml.replace(
+            /<dataValidations\b[^>]*>[\s\S]*?<\/dataValidations>/,
+            function () {
+              return patchedStd;
+            }
+          );
         } else {
           wsXml = insertBeforeTags(wsXml, patchedStd, [
             'hyperlinks',
@@ -400,38 +501,28 @@
 
       if (hasX14Dv) {
         var patchedExt = patchX14ExtXml(dvInfo.x14ExtXml, firstDataRow, newLastRow);
-        // Ensure xmlns:x14 and xmlns:xm are declared on <worksheet> root tag if missing
-        var rootTagMatch = wsXml.match(/<worksheet\b[^>]*>/);
-        if (rootTagMatch) {
-          var rootTag = rootTagMatch[0];
-          var newRootTag = rootTag;
-          if (!/xmlns:x14=/.test(newRootTag)) {
-            newRootTag = newRootTag.replace(
-              />$/,
-              ' xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">'
-            );
-          }
-          if (!/xmlns:xm=/.test(newRootTag)) {
-            newRootTag = newRootTag.replace(
-              />$/,
-              ' xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
-            );
-          }
-          if (newRootTag !== rootTag) {
-            wsXml = wsXml.replace(rootTag, newRootTag);
-          }
-        }
+        injectedFragments.push(patchedExt);
 
         if (/<x14:dataValidations\b/.test(wsXml)) {
           wsXml = wsXml.replace(
             /<ext\b[^>]*>[\s\S]*?<x14:dataValidations\b[\s\S]*?<\/ext>/,
-            patchedExt
+            function () {
+              return patchedExt;
+            }
           );
         } else if (/<extLst\b[^>]*>/.test(wsXml)) {
-          wsXml = wsXml.replace(/<\/extLst>/, patchedExt + '</extLst>');
+          wsXml = wsXml.replace(/<\/extLst>/, function () {
+            return patchedExt + '</extLst>';
+          });
         } else {
           wsXml = insertBeforeTags(wsXml, '<extLst>' + patchedExt + '</extLst>', []);
         }
+      }
+
+      // Copy every missing xmlns declaration used in injected fragments (e.g. xr, x14, xm, x14ac, mc)
+      // from the original <worksheet> root tag so Excel never reports "XML Undeclared prefix".
+      if (injectedFragments.length > 0) {
+        wsXml = ensureNamespacesFromOriginal(wsXml, origSheetXml, 'worksheet', injectedFragments);
       }
 
       outZip.file(targetSheetMeta.path, wsXml);
