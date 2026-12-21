@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบแยกไฟล์ข้อมูลนักเรียนซ้ำซ้อน (.xlsx) | สำหรับสำนักงานศึกษาธิการจังหวัด</title>
+  <meta
+    name="description"
+    content="เว็บแอปแยกไฟล์ข้อมูลนักเรียนซ้ำซ้อนจากศูนย์บริการแลกเปลี่ยนข้อมูลการศึกษา ตามสังกัดหรือเขตพื้นที่การศึกษา พร้อมคงค่า Data Validation (Dropdown) ทำงานในเบราว์เซอร์ 100% ไม่ส่งข้อมูลขึ้นเซิร์ฟเวอร์"
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="13" y2="17" />
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1>ระบบแยกไฟล์ข้อมูลนักเรียนซ้ำซ้อน</h1>
+          <p class="subtitle">เครื่องมือสำหรับสำนักงานศึกษาธิการจังหวัด แยกไฟล์ .xlsx รายสังกัดหรือรายเขตพื้นที่การศึกษา โดยคงค่า Data Validation เดิม</p>
+        </div>
+        <div class="privacy-chip" title="ข้อมูลทั้งหมดถูกประมวลผลภายในเครื่องของคุณเท่านั้น">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          <span>ประมวลผลในเครื่อง 100%</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- 4-step workflow guide -->
+      <section class="guide-section" aria-label="ขั้นตอนการใช้งาน">
+        <ol class="steps-rail">
+          <li class="step-item" id="step-guide-1">
+            <span class="step-num">1</span>
+            <div class="step-body">
+              <strong>ดาวน์โหลดไฟล์ต้นฉบับ</strong>
+              <p>
+                จาก
+                <a href="https://exchange.moe.go.th/#" target="_blank" rel="noopener noreferrer">ศูนย์บริการแลกเปลี่ยนข้อมูลการศึกษา</a>
+              </p>
+            </div>
+          </li>
+          <li class="step-item" id="step-guide-2">
+            <span class="step-num">2</span>
+            <div class="step-body">
+              <strong>กรอกเขตพื้นที่การศึกษา</strong>
+              <p>เติมข้อมูลในคอลัมน์ <code>O</code> ให้ครบทุกแถว</p>
+            </div>
+          </li>
+          <li class="step-item" id="step-guide-3">
+            <span class="step-num">3</span>
+            <div class="step-body">
+              <strong>อัปโหลดไฟล์เข้าระบบ</strong>
+              <p>ไฟล์จะไม่ถูกส่งออกนอกเบราว์เซอร์</p>
+            </div>
+          </li>
+          <li class="step-item" id="step-guide-4">
+            <span class="step-num">4</span>
+            <div class="step-body">
+              <strong>เลือกเกณฑ์และดาวน์โหลด</strong>
+              <p>แยกตามสังกัดหรือเขตฯ โหลดแยกหรือรวม ZIP</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Step 3: Upload Zone -->
+      <section class="panel upload-panel" id="upload-section">
+        <div
+          class="drop-zone"
+          id="drop-zone"
+          role="button"
+          tabindex="0"
+          aria-label="อัปโหลดไฟล์ Excel นามสกุล .xlsx"
+        >
+          <input type="file" id="file-input" accept=".xlsx" hidden />
+          <div class="drop-icon" aria-hidden="true">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <p class="drop-title">ลากไฟล์ <strong>.xlsx</strong> มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</p>
+          <p class="drop-hint">รองรับภาษาไทย (Unicode) • คงค่า Data Validation (Dropdown) และชีตอ้างอิงสถานะฯ เดิมทั้งหมด</p>
+        </div>
+
+        <div class="loaded-file-bar" id="loaded-file-bar" hidden>
+          <div class="file-meta">
+            <span class="file-badge">XLSX</span>
+            <div class="file-details">
+              <strong id="file-name">-</strong>
+              <span id="file-stats">-</span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-change-file">เปลี่ยนไฟล์</button>
+        </div>
+
+        <div class="notice notice-error" id="error-banner" role="alert" hidden></div>
+      </section>
+
+      <!-- Loading state -->
+      <section class="panel loading-panel" id="loading-section" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">กำลังอ่านโครงสร้างไฟล์และตรวจสอบ Data Validation...</p>
+      </section>
+
+      <!-- Step 4: Configure & Split -->
+      <section class="panel config-panel" id="config-section" hidden>
+        <div class="panel-header">
+          <div>
+            <h2>ตั้งค่าการแยกไฟล์</h2>
+            <p class="panel-desc">เลือกรูปแบบการแยกไฟล์ และตรวจสอบคอลัมน์ที่ระบบตรวจพบอัตโนมัติ</p>
+          </div>
+          <div class="validation-summary" id="validation-summary" hidden></div>
+        </div>
+
+        <!-- Segmented Mode Selector -->
+        <div class="mode-block">
+          <span class="field-label">เลือกรูปแบบการแยกไฟล์</span>
+          <div class="segmented-control" role="radiogroup" aria-label="รูปแบบการแยกไฟล์">
+            <button
+              type="button"
+              class="segment-btn active"
+              id="mode-area"
+              role="radio"
+              aria-checked="true"
+              data-mode="area"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>แยกตามเขตพื้นที่การศึกษา</span>
+              <small id="mode-area-hint">คอลัมน์ O</small>
+            </button>
+            <button
+              type="button"
+              class="segment-btn"
+              id="mode-affiliation"
+              role="radio"
+              aria-checked="false"
+              data-mode="affiliation"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 21h18" />
+                <path d="M5 21V7l7-4 7 4v14" />
+                <path d="M9 21v-6h6v6" />
+              </svg>
+              <span>แยกตามสังกัด</span>
+              <small id="mode-affiliation-hint">ตรวจจับอัตโนมัติ</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Column & sheet mapping -->
+        <div class="controls-grid">
+          <label class="field">
+            <span class="field-label">ชีตข้อมูลหลัก</span>
+            <select id="select-sheet"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">แถวหัวตาราง</span>
+            <select id="select-header-row"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">คอลัมน์เขตพื้นที่การศึกษา</span>
+            <select id="select-area-col"></select>
+          </label>
+          <label class="field">
+            <span class="field-label">คอลัมน์สังกัด</span>
+            <select id="select-affiliation-col"></select>
+          </label>
+        </div>
+
+        <div class="options-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="opt-keep-sheets" checked />
+            <span>คงชีตอ้างอิงอื่น ๆ ในไฟล์ต้นฉบับไว้ด้วย (เช่น ชีตสถานะนักเรียนซ้ำซ้อน)</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="opt-include-blank" />
+            <span>รวมแถวที่ค่าว่างเป็นไฟล์แยก (“ไม่ระบุ...”)</span>
+          </label>
+        </div>
+
+        <div class="notice notice-warn" id="blank-warning" role="status" hidden></div>
+
+        <!-- Summary metrics -->
+        <div class="metrics-strip">
+          <div class="metric-box">
+            <span class="metric-label">แถวข้อมูลทั้งหมด</span>
+            <strong class="metric-value" id="metric-total-rows">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">จำนวนไฟล์ที่จะแยกได้</span>
+            <strong class="metric-value" id="metric-group-count">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">แถวที่ค่าว่าง</span>
+            <strong class="metric-value" id="metric-blank-rows">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">Data Validation</span>
+            <strong class="metric-value" id="metric-dv-count">0</strong>
+          </div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="results-toolbar">
+          <div class="search-wrap">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input type="search" id="search-groups" placeholder="ค้นหาชื่อสังกัดหรือเขตพื้นที่..." />
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-download-zip">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span>ดาวน์โหลดรวมเป็น ZIP</span>
+          </button>
+        </div>
+
+        <!-- Progress bar (shown during ZIP export) -->
+        <div class="progress-wrap" id="progress-wrap" hidden>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+          <p class="progress-text" id="progress-text">กำลังสร้างไฟล์...</p>
+        </div>
+
+        <!-- Group list table -->
+        <div class="table-wrap">
+          <table class="groups-table">
+            <thead>
+              <tr>
+                <th class="col-index">#</th>
+                <th id="th-group-name">เขตพื้นที่การศึกษา</th>
+                <th class="col-count">จำนวนนักเรียน (แถว)</th>
+                <th class="col-file">ชื่อไฟล์ที่จะได้</th>
+                <th class="col-action">ดาวน์โหลด</th>
+              </tr>
+            </thead>
+            <tbody id="groups-tbody"></tbody>
+          </table>
+        </div>
+        <p class="empty-search" id="empty-search" hidden>ไม่พบรายการที่ตรงกับคำค้นหา</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        โอเพ่นซอร์สสำหรับสำนักงานศึกษาธิการจังหวัดทั่วประเทศ •
+        ทำงานในเบราว์เซอร์ทั้งหมด ข้อมูลนักเรียนไม่ถูกอัปโหลดขึ้นเซิร์ฟเวอร์
+      </p>
+    </footer>
+  </div>
+
+  <!-- Client-side libraries (pinned versions from jsDelivr) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="splitter.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
