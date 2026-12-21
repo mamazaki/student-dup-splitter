@@ -12,7 +12,7 @@
     sheetIndex: 0,
     headerRow: 1,
     areaCol: 15,
-    affiliationCol: 1,
+    affiliationCol: 8,
     keepRefSheets: true,
     includeBlank: false,
     searchQuery: '',
@@ -146,7 +146,7 @@
       var sheet = inspection.sheets[state.sheetIndex];
       state.headerRow = sheet.headerRow || 1;
       state.areaCol = sheet.suggestedAreaCol || 15;
-      state.affiliationCol = sheet.suggestedAffiliationCol || 1;
+      state.affiliationCol = sheet.suggestedAffiliationCol || 8;
 
       el.fileStats.textContent =
         'ขนาด ' +
@@ -515,7 +515,7 @@
     var activeSheet = state.inspection.sheets[state.sheetIndex];
     state.headerRow = activeSheet.headerRow || 1;
     state.areaCol = activeSheet.suggestedAreaCol || 15;
-    state.affiliationCol = activeSheet.suggestedAffiliationCol || 1;
+    state.affiliationCol = activeSheet.suggestedAffiliationCol || 8;
     populateSheetControls();
     await refreshGroups();
   });

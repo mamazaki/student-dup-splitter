@@ -10,7 +10,7 @@
 
   var BLANK_LABEL = '(ค่าว่าง)';
   var AREA_KEYWORDS = ['เขตพื้นที่', 'สพท', 'สพป', 'สพม', 'เขตการศึกษา', 'เขต'];
-  var AFFIL_KEYWORDS = ['สังกัด', 'ต้นสังกัด', 'หน่วยงาน'];
+  var AFFIL_KEYWORDS = ['ชื่อสังกัด', 'สังกัด', 'ต้นสังกัด', 'หน่วยงาน'];
   var HEADER_HINT_KEYWORDS = [
     'เขตพื้นที่',
     'สังกัด',
@@ -531,7 +531,7 @@
         dvCount: dvInfo.dvCount,
         dvColumns: dvInfo.dvColumns,
         suggestedAreaCol: autoDetectColumn(columns, AREA_KEYWORDS, 15),
-        suggestedAffiliationCol: autoDetectColumn(columns, AFFIL_KEYWORDS, null),
+        suggestedAffiliationCol: autoDetectColumn(columns, AFFIL_KEYWORDS, 8),
       };
     });
 
